@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Mad Lib Studio - Creative Story Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(1, 9999) | random }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </div>
+        </label>
+    </div>
+    
+    <div class="stars" id="stars-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h2>AI is writing your story...</h2>
+            <p>Gathering creative thoughts...</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="user-auth-nav" id="user-nav">
+                <a href="/login" class="btn btn-secondary btn-small"><i class="fas fa-sign-in-alt"></i> Login</a>
+                <a href="/register" class="btn btn-primary btn-small"><i class="fas fa-user-plus"></i> Join</a>
+            </div>
+            <div class="logo-icon"><i class="fas fa-magic"></i></div>
+            <h1>AI Mad Lib Studio</h1>
+            <p>Create magic with your words!</p>
+        </header>
+
+        <main class="card glass">
+            <form action="/generate" method="POST" id="madlib-form">
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="name"><i class="fas fa-id-card"></i> What is your name?</label>
+                        <input type="text" id="name" name="name" placeholder="e.g. Leo" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="noun"><i class="fas fa-user-tag"></i> Who do you want to be?</label>
+                        <input type="text" id="noun" name="noun" placeholder="e.g. a wizard, a dragon, a robot" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="verb"><i class="fas fa-bolt"></i> What do you want to do?</label>
+                        <input type="text" id="verb" name="verb" placeholder="e.g. flying, dancing, discovering" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="adjective"><i class="fas fa-smile"></i> How are you feeling?</label>
+                        <input type="text" id="adjective" name="adjective" placeholder="e.g. brave, invisible, shimmering" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="place"><i class="fas fa-compass"></i> Where is your adventure?</label>
+                        <input type="text" id="place" name="place" placeholder="e.g. Enchanted Forest, Moon" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="genre"><i class="fas fa-book"></i> What kind of story is it?</label>
+                        <select id="genre" name="genre">
+                            <option value="Funny">Funny</option>
+                            <option value="Horror">Horror</option>
+                            <option value="Sci-Fi">Sci-Fi</option>
+                            <option value="Adventure">Adventure</option>
+                            <option value="Romance">Romance</option>
+                            <option value="Mystery">Mystery</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="level"><i class="fas fa-layer-group"></i> Story Level</label>
+                        <select id="level" name="level">
+                            <option value="Beginner">Beginner (Simple words)</option>
+                            <option value="Intermediate">Intermediate (Descriptive)</option>
+                            <option value="Advanced">Advanced (Complex)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="mood-music"><i class="fas fa-music"></i> Background Mood</label>
+                        <select id="mood-music">
+                            <option value="none">Silence</option>
+                            <option value="magical">✨ Magical</option>
+                            <option value="adventure">⚔️ Adventure</option>
+                            <option value="spooky">👻 Spooky</option>
+                            <option value="calm">🌊 Calm</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mode-selection">
+                    <label><i class="fas fa-robot"></i> Generation Mode:</label>
+                    <div class="radio-group">
+                        <input type="radio" id="ai-mode" name="mode" value="AI" checked>
+                        <label for="ai-mode">AI Mode</label>
+                        <input type="radio" id="template-mode" name="mode" value="Template">
+                        <label for="template-mode">Template Mode</label>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" id="random-btn" class="btn btn-secondary"><i class="fas fa-random"></i> Fill Random Words</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-pen-nib"></i> Generate Story</button>
+
+                </div>
+                <div class="utility-links" style="margin-top: 20px; text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <a href="/tense_detection" class="btn btn-small btn-outline"><i class="fas fa-hourglass-half"></i> Tense Detective Mode</a>
+                    <a href="/poem_creator" class="btn btn-small btn-outline magic-btn-nav"><i class="fas fa-feather-alt"></i> Poem Creator</a>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v={{ range(1, 9999) | random }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-config.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+    <script type="module">
+        import { checkAuthAndRedirect, logoutUser } from "{{ url_for('static', filename='js/firebase-logic.js') }}";
+        
+        async function updateNav() {
+            const userData = await checkAuthAndRedirect();
+            const nav = document.getElementById('user-nav');
+            if (userData) {
+                const dashboardLink = userData.role === 'admin' ? '/admin_dashboard' : '/student_dashboard';
+                nav.innerHTML = `
+                    <span class="user-welcome">Hi, ${userData.name}!</span>
+                    <a href="${dashboardLink}" class="btn btn-secondary btn-small"><i class="fas fa-th-large"></i> Dashboard</a>
+                    <button id="logout-btn" class="btn btn-primary btn-small"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                `;
+                document.getElementById('logout-btn').addEventListener('click', logoutUser);
+            }
+        }
+        updateNav();
+    </script>
+</body>
+</html>

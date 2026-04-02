@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - AI Mad Lib Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </div>
+        </label>
+    </div>
+    <div class="stars" id="stars-container"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-icon"><i class="fas fa-user-plus"></i></div>
+            <h1>Join the Magic!</h1>
+            <p>Create your account and start your adventure</p>
+        </header>
+
+        <main class="card glass auth-card">
+            <form id="register-form">
+                <div class="input-group">
+                    <label for="name"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" id="name" required placeholder="e.g. Leo">
+                </div>
+                <div class="input-group">
+                    <label for="email"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="email" id="email" required placeholder="yourname@school.com">
+                </div>
+                <div class="input-group">
+                    <label for="password"><i class="fas fa-key"></i> Password</label>
+                    <input type="password" id="password" required placeholder="Choose a strong password">
+                </div>
+                <div class="input-group">
+                    <label for="role"><i class="fas fa-user-shield"></i> Who are you?</label>
+                    <select id="role" required>
+                        <option value="student">I'm a Student</option>
+                        <option value="admin">I'm an Admin</option>
+                    </select>
+                </div>
+                
+                <div id="auth-error" class="error-msg hidden"></div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-magic"></i> Register Account
+                </button>
+                
+                <div class="auth-divider"><span>OR</span></div>
+                
+                <button type="button" id="google-login-btn" class="btn btn-google btn-block">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                    Continue with Google
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Already have an account? <a href="/login">Login here!</a></p>
+                <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Studio</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+    <script type="module">
+        import { registerUser, loginWithGoogle } from "{{ url_for('static', filename='js/firebase-logic.js') }}";
+        
+        const registerForm = document.getElementById('register-form');
+        const googleBtn = document.getElementById('google-login-btn');
+        const errorMsg = document.getElementById('auth-error');
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            
+            errorMsg.classList.add('hidden');
+            
+            try {
+                const user = await registerUser(email, password, name, role);
+            } catch (error) {
+                console.error("Full Registration Error:", error);
+                if (error.code === 'auth/email-already-in-use') {
+                    errorMsg.innerText = "This email is already registered. Please login instead!";
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMsg.innerText = "Please enter a valid email address.";
+                } else if (error.code === 'auth/weak-password') {
+                    errorMsg.innerText = "Your password is too weak. Please use at least 6 characters.";
+                } else {
+                    errorMsg.innerText = "Something went wrong: " + error.message;
+                }
+                errorMsg.classList.remove('hidden');
+            }
+        });
+
+        googleBtn.addEventListener('click', async () => {
+            errorMsg.classList.add('hidden');
+            try {
+                await loginWithGoogle();
+            } catch (error) {
+                errorMsg.innerText = "Google Login failed: " + error.message;
+                errorMsg.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+8*<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poem Creator - AI Mad Lib Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(1, 9999) | random }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Bubblegum+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --poem-bg: #fdfcf0;
+            --poem-accent: #ff9ecd;
+            --poem-text: #4a4a4a;
+            --magic-gradient: linear-gradient(135deg, #fce4ec 0%, #e1f5fe 100%);
+        }
+
+        body.poem-mode {
+            background: var(--magic-gradient);
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .poem-container {
+            width: 90%;
+            max-width: 600px;
+            padding: 2rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 2px solid white;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1.poem-title {
+            font-family: 'Bubblegum+Sans', cursive;
+            color: #ff69b4;
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .input-box {
+            margin-bottom: 2rem;
+        }
+
+        .input-box label {
+            display: block;
+            font-size: 1.1rem;
+            margin-bottom: 0.8rem;
+            color: var(--poem-text);
+            font-weight: 600;
+        }
+
+        form#poem-form .input-box input {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 15px;
+            border: 2px solid #ffc1e3;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .mode-selection {
+            margin-bottom: 2rem;
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 105, 180, 0.05);
+            border-radius: 15px;
+        }
+
+        .mode-selection label {
+            font-weight: 600;
+            margin-right: 1rem;
+            color: var(--poem-text);
+        }
+
+        .radio-group {
+            display: inline-flex;
+            gap: 10px;
+            background: white;
+            padding: 6px;
+            border-radius: 14px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .radio-group input {
+            display: none;
+        }
+
+        .radio-group label {
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 0;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .radio-group input:checked + label {
+            background: #ff69b4;
+            color: white;
+            box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+        }
+
+        .btn-magic {
+            border-color: #ff69b4;
+        }
+
+        .btn-magic {
+            background: #ff69b4;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.3s;
+            font-family: 'Bubblegum+Sans', cursive;
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.3);
+        }
+
+        .btn-magic:hover {
+            background: #ff4da6;
+            transform: scale(1.05);
+        }
+
+        .btn-magic:disabled {
+            background: #ffc1e3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #poem-display {
+            margin-top: 2rem;
+            min-height: 100px;
+            font-family: 'Bubblegum+Sans', cursive;
+            font-size: 1.5rem;
+            line-height: 1.8;
+            color: #555;
+            white-space: pre-line;
+            opacity: 0;
+            transition: opacity 0.6s ease-in-out;
+        }
+
+        .copy-btn {
+            display: none;
+            margin-top: 1.5rem;
+            background: #64b5f6;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #42a5f5;
+        }
+
+        .back-link {
+            margin-top: 2rem;
+            text-decoration: none;
+            color: #999;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .back-link:hover {
+            color: #ff69b4;
+        }
+
+        /* Subtle animated background */
+        .magic-stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle var(--duration) infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.2); }
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body class="poem-mode">
+    <div class="magic-stars" id="magic-stars"></div>
+
+    <div class="poem-container">
+        <h1 class="poem-title"><i class="fas fa-feather-alt"></i> Poem Creator</h1>
+        
+        <form id="poem-form">
+            <div class="input-box">
+                <label for="keywords">Enter up to 5 magic words</label>
+                <input type="text" id="keywords" name="keywords" 
+                       placeholder="e.g. cat, moon, cookie" 
+                       maxlength="50" required>
+            </div>
+
+            <div class="mode-selection">
+                <label><i class="fas fa-robot"></i> Magic Mode:</label>
+                <div class="radio-group">
+                    <input type="radio" id="ai-mode" name="mode" value="AI" checked>
+                    <label for="ai-mode">AI Mode</label>
+                    <input type="radio" id="template-mode" name="mode" value="Template">
+                    <label for="template-mode">Template Mode</label>
+                </div>
+            </div>
+            
+            <button type="submit" id="submit-btn" class="btn-magic">
+                <i class="fas fa-wand-sparkles"></i> Create my poem
+            </button>
+        </form>
+
+        <div id="poem-display"></div>
+        
+        <button id="copy-btn" class="copy-btn">
+            <i class="fas fa-copy"></i> Copy poem
+        </button>
+
+        <br>
+        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Home</a>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/poem_creator.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-config.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+    <script>
+        // Create subtle background stars
+        const starsContainer = document.getElementById('magic-stars');
+        for (let i = 0; i < 30; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            const size = Math.random() * 4 + 2 + 'px';
+            star.style.width = size;
+            star.style.height = size;
+            star.style.setProperty('--duration', Math.random() * 3 + 2 + 's');
+            starsContainer.appendChild(star);
+        }
+    </script>
+</body>
+</html>

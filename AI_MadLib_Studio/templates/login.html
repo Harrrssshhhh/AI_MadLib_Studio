@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Mad Lib Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </div>
+        </label>
+    </div>
+    <div class="stars" id="stars-container"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-icon"><i class="fas fa-user-lock"></i></div>
+            <h1>Welcome Back!</h1>
+            <p>Login to your creative studio</p>
+        </header>
+
+        <main class="card glass auth-card">
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="email"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="email" id="email" required placeholder="yourname@school.com">
+                </div>
+                <div class="input-group">
+                    <label for="password"><i class="fas fa-key"></i> Password</label>
+                    <input type="password" id="password" required placeholder="Your secret password">
+                </div>
+                
+                <div id="auth-error" class="error-msg hidden"></div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                
+                <div class="auth-divider"><span>OR</span></div>
+                
+                <button type="button" id="google-login-btn" class="btn btn-google btn-block">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                    Continue with Google
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="/register">Create one here!</a></p>
+                <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Studio</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+    <script type="module">
+        import { loginUser, loginWithGoogle } from "{{ url_for('static', filename='js/firebase-logic.js') }}";
+        
+        const loginForm = document.getElementById('login-form');
+        const googleBtn = document.getElementById('google-login-btn');
+        const errorMsg = document.getElementById('auth-error');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            errorMsg.classList.add('hidden');
+            
+            try {
+                const user = await loginUser(email, password);
+            } catch (error) {
+                console.error("Full Firebase Error:", error);
+                if (error.code === 'auth/invalid-credential') {
+                    errorMsg.innerText = "Invalid email or password. Please check your credentials or register if you don't have an account.";
+                } else {
+                    errorMsg.innerText = error.message;
+                }
+                errorMsg.classList.remove('hidden');
+            }
+        });
+
+        googleBtn.addEventListener('click', async () => {
+            errorMsg.classList.add('hidden');
+            try {
+                await loginWithGoogle();
+            } catch (error) {
+                errorMsg.innerText = "Google Login failed: " + error.message;
+                errorMsg.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

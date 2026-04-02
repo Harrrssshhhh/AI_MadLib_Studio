@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your AI Mad Lib Story & Tutor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(1, 9999) | random }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </div>
+        </label>
+    </div>
+    
+    <div class="stars" id="stars-container"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+            <h1>Your Story & Grammar Tutor</h1>
+            <div class="reading-meta">
+                <span class="badge badge-info"><i class="fas fa-clock"></i> 1 min read</span>
+                <span class="badge badge-primary" id="exp-badge"><i class="fas fa-star"></i> +10 XP Earned!</span>
+            </div>
+            <p>Read, Learn, and Play!</p>
+        </header>
+
+        <main class="card story-card glass">
+            <!-- Story Section -->
+            <div id="story-content">
+                <div class="story-container">
+                    <i class="fas fa-quote-left quote-icon"></i>
+                    <div class="story-text highlighted-story">
+                        {{ highlighted_story | safe }}
+                    </div>
+                    <i class="fas fa-quote-right quote-icon"></i>
+                </div>
+                {% if moral %}
+                <div class="story-moral">
+                    <i class="fas fa-lightbulb"></i> <strong>{{ moral }}</strong>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Voice Controls -->
+            <div class="voice-controls">
+                <h3><i class="fas fa-volume-up"></i> Listen to Story</h3>
+                <div class="voice-settings">
+                    <label for="voice-rate">Speed:</label>
+                    <input type="range" id="voice-rate" min="0.5" max="2" value="1" step="0.1">
+                </div>
+                <div class="button-row">
+                    <button id="play-btn" class="btn btn-icon btn-voice"><i class="fas fa-play"></i> Play</button>
+                    <button id="pause-btn" class="btn btn-icon btn-voice"><i class="fas fa-pause"></i> Pause</button>
+                    <button id="stop-btn" class="btn btn-icon btn-voice"><i class="fas fa-stop"></i> Stop</button>
+                </div>
+            </div>
+
+            <!-- NEW: Grammar Explanation Table -->
+            <div class="grammar-explanation-section">
+                <h3><i class="fas fa-spell-check"></i> Grammar Words in Your Story</h3>
+                <div class="table-responsive">
+                    <table class="grammar-table">
+                        <thead>
+                            <tr>
+                                <th>Word</th>
+                                <th>Type</th>
+                                <th>What is it?</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in explanations %}
+                            <tr>
+                                <td class="word-cell {{ item.info.color }}">{{ item.word }}</td>
+                                <td class="type-cell">{{ item.type }}</td>
+                                <td class="explanation-cell">{{ item.info.explanation }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- NEW: Story Tutor Explanation -->
+            <div class="tutor-section section-card">
+                <h3><i class="fas fa-chalkboard-teacher"></i> Story Tutor Explanation</h3>
+                <div id="tutor-content">
+                    <p>Click on any <span class="highlight-hint">colored word</span> in the story to ask why it's there!</p>
+                    <div class="tutor-response hidden" id="tutor-response-box">
+                        <div class="tutor-avatar"><i class="fas fa-robot"></i></div>
+                        <p id="tutor-text"></p>
+                    </div>
+                </div>
+                <div class="question-box">
+                    <input type="text" id="child-question" placeholder="Ask me: What is a noun?">
+                    <button id="ask-btn" class="btn btn-primary btn-small">Ask Tutor</button>
+                </div>
+            </div>
+
+            <!-- NEW: Mini Quiz -->
+            {% if quiz %}
+            <div class="quiz-section section-card">
+                <h3><i class="fas fa-question-circle"></i> Grammar Mini Quiz</h3>
+                <div id="quiz-container">
+                    <p class="quiz-question">{{ quiz.question }}</p>
+                    <div class="quiz-options">
+                        {% for option in quiz.options %}
+                        <button class="quiz-option-btn btn btn-outline btn-small" data-correct="{{ quiz.correct }}">{{ option }}</button>
+                        {% endfor %}
+                    </div>
+                    <div id="quiz-feedback" class="hidden">
+                        <p id="feedback-text"></p>
+                        <p class="quiz-explanation"><em>{{ quiz.explanation }}</em></p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- NEW: Parent Learning Summary -->
+            <div class="parent-summary-section">
+                <h3><i class="fas fa-user-shield"></i> Parent's Learning Summary</h3>
+                <div class="summary-cards">
+                    <div class="summary-card blue">
+                        <span class="count">{{ analysis.nouns | length }}</span>
+                        <span class="label">Nouns</span>
+                    </div>
+                    <div class="summary-card red">
+                        <span class="count">{{ analysis.verbs | length }}</span>
+                        <span class="label">Verbs</span>
+                    </div>
+                    <div class="summary-card green">
+                        <span class="count">{{ analysis.adjectives | length }}</span>
+                        <span class="label">Adjectives</span>
+                    </div>
+                    <div class="summary-card cyan">
+                        <span class="count">{{ analysis.prepositions | length }}</span>
+                        <span class="label">Prepositions</span>
+                    </div>
+                    <div class="summary-card pink">
+                        <span class="count">{{ analysis.conjunctions | length }}</span>
+                        <span class="label">Conjunctions</span>
+                    </div>
+                    <div class="summary-card yellow">
+                        <span class="count">{{ analysis.numbers | length }}</span>
+                        <span class="label">Numbers</span>
+                    </div>
+                </div>
+                <p class="learned-words-list">
+                    <strong>Words Learned Today:</strong> 
+                    {% for category, words in analysis.items() %}
+                        {% for word in words[:3] %}
+                            <span class="learned-tag">{{ word }}</span>
+                        {% endfor %}
+                    {% endfor %}
+                </p>
+            </div>
+
+            <!-- Interactive Choices -->
+            <div class="interactive-section">
+                <h3><i class="fas fa-compass"></i> What happens next?</h3>
+                <form action="/continue_story" method="POST">
+                    <input type="hidden" name="prev_story" value="{{ story }}">
+                    <input type="hidden" name="name" value="{{ name }}">
+                    <input type="hidden" name="genre" value="{{ genre }}">
+                    <div class="option-grid">
+                        {% for option in options %}
+                        <button type="submit" name="choice" value="{{ option.value }}" class="btn btn-outline">
+                            <i class="fas fa-chevron-right"></i> {{ option.label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Utilities -->
+            <div class="utility-section">
+                <button id="save-story-btn" class="btn btn-small btn-secondary"><i class="fas fa-bookmark"></i> Save to Storybook</button>
+                <button id="copy-btn" class="btn btn-small btn-secondary"><i class="fas fa-copy"></i> Copy</button>
+                <button id="download-btn" class="btn btn-small btn-secondary"><i class="fas fa-download"></i> Download</button>
+                <a href="/storybook" class="btn btn-small btn-outline"><i class="fas fa-book"></i> View Storybook</a>
+                <a href="/" class="btn btn-primary btn-small"><i class="fas fa-redo"></i> Start Over</a>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v={{ range(1, 9999) | random }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-config.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+</body>
+</html>

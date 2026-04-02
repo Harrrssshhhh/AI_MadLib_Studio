@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tense Detection - AI Mad Lib Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(1, 9999) | random }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tense-word {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            margin: 0 2px;
+            cursor: help;
+        }
+        .tense-word.past { background: rgba(255, 118, 117, 0.2); color: #d63031; border-bottom: 2px solid #d63031; }
+        .tense-word.present { background: rgba(0, 206, 201, 0.2); color: #00b894; border-bottom: 2px solid #00b894; }
+        .tense-word.future { background: rgba(108, 92, 231, 0.2); color: #6c5ce7; border-bottom: 2px solid #6c5ce7; }
+        
+        .tense-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot.past { background: #d63031; }
+        .dot.present { background: #00b894; }
+        .dot.future { background: #6c5ce7; }
+
+        #tense-result-box {
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            line-height: 2;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            min-height: 100px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .tense-details {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .tense-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid #ccc;
+            transition: transform 0.3s ease;
+        }
+        .tense-card:hover { transform: translateY(-5px); }
+        .tense-card.past { border-left-color: #d63031; }
+        .tense-card.present { border-left-color: #00b894; }
+        .tense-card.future { border-left-color: #6c5ce7; }
+        
+        .tense-name { font-weight: 700; color: var(--primary); display: block; margin-bottom: 5px; }
+        .tense-phrase { font-style: italic; color: #636e72; font-size: 0.9rem; }
+        .tense-explain { display: block; margin-top: 10px; font-size: 0.95rem; line-height: 1.4; }
+
+        /* Night Mode Overrides */
+        body.night-mode #tense-result-box { background: #1a1a2e; color: #fff; }
+        body.night-mode .tense-card { background: #16213e; color: #e9ecef; }
+    </style>
+</head>
+<body>
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fas fa-sun"></i>
+                <i class="fas fa-moon"></i>
+            </div>
+        </label>
+    </div>
+    <div class="stars" id="stars-container"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-icon"><i class="fas fa-hourglass-half"></i></div>
+            <h1>Tense Detective</h1>
+            <p>Master the 9 types of "Time" in English!</p>
+        </header>
+
+        <main class="card glass">
+            <div class="tense-legend">
+                <div class="legend-item"><div class="dot past"></div> Past</div>
+                <div class="legend-item"><div class="dot present"></div> Present</div>
+                <div class="legend-item"><div class="dot future"></div> Future</div>
+            </div>
+
+            <div class="input-group">
+                <label for="tense-input"><i class="fas fa-pen-fancy"></i> Paste your story or type a sentence:</label>
+                <textarea id="tense-input" rows="4" placeholder="Try: I had played before he arrived. Now I am running. Tomorrow I will have finished my book!" style="width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #eaeeef; font-family: inherit; font-size: 1rem;"></textarea>
+            </div>
+
+            <div class="button-group" style="margin-top: 20px;">
+                <button id="analyze-tense-btn" class="btn btn-primary"><i class="fas fa-search"></i> Start Detailed Analysis</button>
+                <a href="/" class="btn btn-secondary"><i class="fas fa-home"></i> Back to Studio</a>
+            </div>
+
+            <div id="tense-result-container" class="hidden">
+                <div id="tense-result-box"></div>
+                
+                <h3 style="margin-top: 40px; text-align: center;"><i class="fas fa-microscope"></i> Tense Evidence Found</h3>
+                <div id="tense-details-grid" class="tense-details"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/firebase-logic.js') }}"></script>
+    <script>
+        document.getElementById('analyze-tense-btn').addEventListener('click', () => {
+            const text = document.getElementById('tense-input').value.trim();
+            if (!text) return;
+
+            fetch('/analyze_tenses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('tense-result-container');
+                const box = document.getElementById('tense-result-box');
+                const detailsGrid = document.getElementById('tense-details-grid');
+                
+                box.innerHTML = data.highlighted_text;
+                
+                detailsGrid.innerHTML = data.explanations.map(e => `
+                    <div class="tense-card ${e.type.split(' ')[0].toLowerCase()}">
+                        <span class="tense-name">${e.type}</span>
+                        <span class="tense-phrase">Evidence: "${e.phrase}"</span>
+                        <span class="tense-explain">${e.explanation}</span>
+                    </div>
+                `).join('');
+                
+                container.classList.remove('hidden');
+                container.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        function showTenseDetail(el) {
+            const tense = el.getAttribute('data-tense');
+            // Flash the corresponding card
+            const cards = document.querySelectorAll('.tense-card');
+            cards.forEach(c => {
+                if (c.querySelector('.tense-name').innerText === tense) {
+                    c.style.transform = 'scale(1.1)';
+                    c.style.boxShadow = '0 10px 20px rgba(0,0,0,0.1)';
+                    setTimeout(() => {
+                        c.style.transform = '';
+                        c.style.boxShadow = '';
+                    }, 1000);
+                    c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
